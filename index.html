@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Voice Ring Assistant</title>
+<style>
+body {
+  margin: 0;
+  background: black;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+// 🎨 CANVAS SETUP
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const centerX = canvas.width / 2;
+const centerY = canvas.height / 2;
+
+//  AUDIO SETUP //
+let analyser, dataArray;
+
+navigator.mediaDevices.getUserMedia({ audio: true })
+.then(stream => {
+  const audioContext = new AudioContext();
+  const source = audioContext.createMediaStreamSource(stream);
+
+  analyser = audioContext.createAnalyser();
+  analyser.fftSize = 512;
+  analyser.smoothingTimeConstant = 0.85; // smoother wobble
+
+  source.connect(analyser);
+  dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+  animate();
+});
+
+// 🧠 SPEECH RECOGNITION
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechRecognition) alert("Use Chrome browser");
+
+const recognition = new SpeechRecognition();
+recognition.continuous = true;
+recognition.interimResults = false;
+recognition.lang = "en-US";
+
+// 🔊 TEXT TO SPEECH
+function speak(text) {
+  if (!text) return;
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.rate = 1.1;
+  speech.pitch = 1;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(speech);
+}
+
+// ▶️ START LISTENING
+recognition.start();
+
+// 🎯 MAIN LOGIC
+recognition.onresult = (event) => {
+  const text = event.results[event.results.length - 1][0].transcript.toLowerCase();
+  if (["CREATOR","who made you","who created you","developer","your maker","owner"]
+      .some(word => text.includes(word))) {
+    speak("THE DASHING THE HANDSOME INNOCENT WILSON THE ONE THE BEST, ATC CYBERSECURITY GUY ");
+  
+  }
+  else if (["hello","hi","how you doing","vp","niggan","how are yp"]
+      .some(word => text.includes(word))) {
+    speak("hello, I am good how are you doing yourself");
+  
+  }
+  else if (["GAY","LGBT","LGBTQ","HOMOSEXUALS","TRANSGENDER"]
+      .some(word => text.includes(word))) {
+    speak("I HATE GAY PEOPLE JUST LIKE MY BOSS INNOCENT");
+  
+  }
+  else if (["HANDSOME","GANGSTER","BEST"]
+      .some(word => text.includes(word))) {
+    speak("hello, I am good how are you doing yourself");
+  
+  }
+  else if (["BASKETBALL","HOOP","BALLING","HOOPING"]
+      .some(word => text.includes(word))) {
+    speak("INNOCENT IS THE BEST BASKETBALLER IN ARUSHA");
+  
+  }
+  else {
+    speak(' MY NAME IS CYBERTRON, MADE BY A BRILLIANT BRAIN INNOCENT WILSON');
+  }
+};
+
+// 🔁 AUTO RESTART
+recognition.onend = () => recognition.start();
+
+// 🎨 DRAW AUDIO RING
+let angleOffset = 0; // for wobble
+
+function drawRing() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const radius = 120;
+  const bars = dataArray.length;
+
+  ctx.beginPath();
+
+  for (let i = 0; i < bars; i++) {
+    const angle = (i / bars) * Math.PI * 2 + angleOffset;
+
+    // sensitivity & wobble
+    const value = (dataArray[i] / 255) * 2.8;
+    const offset = value * 160;
+
+    const x1 = centerX + radius * Math.cos(angle);
+    const y1 = centerY + radius * Math.sin(angle);
+
+    const x2 = centerX + (radius + offset) * Math.cos(angle);
+    const y2 = centerY + (radius + offset) * Math.sin(angle);
+
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+  }
+
+  // gradient for a liquid feel
+  const grad = ctx.createRadialGradient(centerX, centerY, radius, centerX, centerY, radius + 160);
+  grad.addColorStop(0, "white");
+  grad.addColorStop(1, "rgba(255,255,255,0.2)");
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // subtle pulsating center
+  ctx.beginPath();
+  const pulse = radius + Math.sin(Date.now() * 0.005) * 10;
+  ctx.arc(centerX, centerY, pulse / 4, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.05)";
+  ctx.fill();
+
+  angleOffset += 0.002; // continuous wobble
+}
+
+// ⚡ ANIMATION LOOP
+function animate() {
+  requestAnimationFrame(animate);
+  if (!analyser) return;
+  analyser.getByteFrequencyData(dataArray);
+  drawRing();
+}
+</script>
+
+</body>
+</html>
